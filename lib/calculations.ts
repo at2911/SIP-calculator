@@ -110,48 +110,64 @@ export function calculateScenarios(
 }
 
 /**
- * Generate financial insights based on calculations
+ * Generate fully dynamic financial insights based on real calculations
  */
 export function calculateInsights(
-  result: Omit<CalculationResult, 'insights'>
+  result: Omit<CalculationResult, 'insights'>,
+  currentReturn: number
 ): Insight[] {
   const insights: Insight[] = [];
-  const moderateScenario = result.scenarios[1]; // 10% scenario
 
-  // Insight 1: Monthly SIP amount
+  // Insight 1: Monthly Investment Required
   insights.push({
     title: 'Monthly Investment Required',
-    description: `You need to invest ${CURRENCY_SYMBOL}${Math.round(result.monthlySIP).toLocaleString('en-IN')} every month to achieve your goal.`,
+    description: `You need to invest this amount every month to achieve your goal on time.`,
     value: `${CURRENCY_SYMBOL}${Math.round(result.monthlySIP).toLocaleString('en-IN')}`,
     icon: 'TrendingUp',
   });
 
-  // Insight 2: Total invested vs goal
+  // Insight 2: Invested vs Goal - showing principal percentage
   const investmentPercentage = (result.totalInvested / result.futureGoalValue) * 100;
+  const returnsPercentage = 100 - investmentPercentage;
   insights.push({
-    title: 'Invested vs Goal',
-    description: `You'll invest ${investmentPercentage.toFixed(1)}% of your goal value, with the rest coming from returns.`,
+    title: 'Your Principal Contribution',
+    description: `You'll invest ${investmentPercentage.toFixed(1)}% of your goal value, with returns making up the remaining ${returnsPercentage.toFixed(1)}%.`,
     value: `${investmentPercentage.toFixed(1)}%`,
     icon: 'PieChart',
   });
 
-  // Insight 3: Power of compounding
-  const returnsPercentage = (result.totalReturns / result.futureGoalValue) * 100;
+  // Insight 3: Power of Compounding - showing actual returns generated
+  const compoundingReturns = result.totalReturns;
   insights.push({
     title: 'Power of Compounding',
-    description: `Your returns will contribute ${returnsPercentage.toFixed(1)}% of your goal value through compounding.`,
-    value: `${CURRENCY_SYMBOL}${Math.round(result.totalReturns).toLocaleString('en-IN')}`,
+    description: `Your returns will contribute ${CURRENCY_SYMBOL}${Math.round(compoundingReturns).toLocaleString('en-IN')} toward your goal through compounding.`,
+    value: `${CURRENCY_SYMBOL}${Math.round(compoundingReturns).toLocaleString('en-IN')}`,
     icon: 'Zap',
   });
 
-  // Insight 4: Scenario comparison
-  const conservativeVsModerateDiff = moderateScenario.monthlySIP - result.scenarios[0].monthlySIP;
-  insights.push({
-    title: 'Higher Returns = Lower SIP',
-    description: `With 10% returns instead of 8%, you save ${CURRENCY_SYMBOL}${Math.round(conservativeVsModerateDiff).toLocaleString('en-IN')} monthly.`,
-    value: `${CURRENCY_SYMBOL}${Math.round(conservativeVsModerateDiff).toLocaleString('en-IN')} saved`,
-    icon: 'Award',
-  });
+  // Insight 4: Higher Returns Impact - dynamic comparison with baseline
+  const baselineReturn = 8; // 8% baseline
+  if (currentReturn !== baselineReturn) {
+    const sipAtBaseline = calculateSIP(result.futureGoalValue, baselineReturn, 
+      result.investmentTimeline[result.investmentTimeline.length - 1].year);
+    const monthlyDifference = sipAtBaseline - result.monthlySIP;
+    
+    if (monthlyDifference > 0) {
+      insights.push({
+        title: 'Returns Impact',
+        description: `With ${currentReturn}% returns instead of ${baselineReturn}%, you save ${CURRENCY_SYMBOL}${Math.round(monthlyDifference).toLocaleString('en-IN')} monthly.`,
+        value: `${CURRENCY_SYMBOL}${Math.round(monthlyDifference).toLocaleString('en-IN')} saved`,
+        icon: 'Award',
+      });
+    } else if (monthlyDifference < 0) {
+      insights.push({
+        title: 'Returns Impact',
+        description: `With ${currentReturn}% returns instead of ${baselineReturn}%, you invest ${CURRENCY_SYMBOL}${Math.round(Math.abs(monthlyDifference)).toLocaleString('en-IN')} more monthly.`,
+        value: `${CURRENCY_SYMBOL}${Math.round(Math.abs(monthlyDifference)).toLocaleString('en-IN')} more`,
+        icon: 'Award',
+      });
+    }
+  }
 
   return insights;
 }
@@ -201,8 +217,8 @@ export function calculateInvestmentPlan(
     scenarios,
   };
 
-  // Generate insights
-  const insights = calculateInsights(baseResult);
+  // Generate insights with current return rate
+  const insights = calculateInsights(baseResult, state.expectedReturn);
 
   return {
     ...baseResult,
@@ -302,42 +318,63 @@ export function calculateGoalAchievementStatus(
 }
 
 /**
- * Generate smart advice based on scenarios
+ * Generate dynamic smart advice based on real calculations
  */
 export function generateSmartAdvice(
+  futureGoalValue: number,
   monthlySIP: number,
-  scenarios: ScenarioResult[],
+  currentReturn: number,
   inflationRate: number,
   yearsToGoal: number
 ): string[] {
   const advice: string[] = [];
 
-  // Advice 1: SIP increase scenario
-  const sipIncrease = monthlySIP * 0.1; // 10% increase
-  const conservativeScenario = scenarios[0];
-  const currentScenario = scenarios.find((s) => s.monthlySIP === monthlySIP) || scenarios[1];
-  const timeReduction = Math.max(0, 1 - Math.round((currentScenario.monthlySIP / (monthlySIP + sipIncrease)) * yearsToGoal) / yearsToGoal);
+  // Advice 1: SIP Optimization - Simulate 10% increase
+  const sipIncreasedBy10 = monthlySIP * 1.1;
+  const timelineWithHigherSIP = generateInvestmentTimeline(sipIncreasedBy10, currentReturn, yearsToGoal);
+  let monthsToReachGoalWithHigherSIP = timelineWithHigherSIP.length;
+  for (let i = 0; i < timelineWithHigherSIP.length; i++) {
+    if (timelineWithHigherSIP[i].total >= futureGoalValue) {
+      monthsToReachGoalWithHigherSIP = timelineWithHigherSIP[i].month;
+      break;
+    }
+  }
   
-  if (sipIncrease > 0) {
+  const timelineWithCurrentSIP = generateInvestmentTimeline(monthlySIP, currentReturn, yearsToGoal);
+  let monthsToReachGoalWithCurrentSIP = timelineWithCurrentSIP.length;
+  for (let i = 0; i < timelineWithCurrentSIP.length; i++) {
+    if (timelineWithCurrentSIP[i].total >= futureGoalValue) {
+      monthsToReachGoalWithCurrentSIP = timelineWithCurrentSIP[i].month;
+      break;
+    }
+  }
+  
+  const monthsSaved = monthsToReachGoalWithCurrentSIP - monthsToReachGoalWithHigherSIP;
+  if (monthsSaved > 0) {
     advice.push(
-      `If you increase your SIP by ${CURRENCY_SYMBOL}${Math.round(sipIncrease).toLocaleString('en-IN')}, you can reach your goal ${Math.max(0.5, timeReduction * 12)} months earlier.`
+      `If you increase your SIP by ${CURRENCY_SYMBOL}${Math.round(monthlySIP * 0.1).toLocaleString('en-IN')}, you can reach your goal ${Math.round(monthsSaved)} month${monthsSaved !== 1 ? 's' : ''} earlier.`
     );
   }
 
-  // Advice 2: Inflation sensitivity
-  const inflationIncreasedBy2 = inflationRate + 2;
-  const higherInflationAdvice = `If inflation rises to ${inflationIncreasedBy2}%, your required SIP increases by approximately 15%.`;
-  advice.push(higherInflationAdvice);
+  // Advice 2: Inflation Sensitivity - Simulate +2% inflation
+  const higherInflation = inflationRate + 2;
+  const goalWithHigherInflation = inflateGoalValue(futureGoalValue / Math.pow(1 + inflationRate / 100, yearsToGoal), higherInflation, yearsToGoal);
+  const sipWithHigherInflation = calculateSIP(goalWithHigherInflation, currentReturn, yearsToGoal);
+  const sipIncreasePercent = ((sipWithHigherInflation - monthlySIP) / monthlySIP) * 100;
+  
+  advice.push(
+    `If inflation rises to ${higherInflation.toFixed(1)}%, your required SIP would increase by approximately ${Math.round(sipIncreasePercent)}%.`
+  );
 
-  // Advice 3: Higher return scenario
-  if (scenarios.length > 1) {
-    const aggressiveScenario = scenarios[scenarios.length - 1];
-    const savings = monthlySIP - aggressiveScenario.monthlySIP;
-    if (savings > 0) {
-      advice.push(
-        `If expected return increases to ${aggressiveScenario.returnRate}%, your SIP requirement decreases by ${CURRENCY_SYMBOL}${Math.round(savings).toLocaleString('en-IN')}.`
-      );
-    }
+  // Advice 3: Return Sensitivity - Simulate +2% return
+  const higherReturn = currentReturn + 2;
+  const sipWithHigherReturn = calculateSIP(futureGoalValue, higherReturn, yearsToGoal);
+  const sipSavings = monthlySIP - sipWithHigherReturn;
+  
+  if (sipSavings > 0) {
+    advice.push(
+      `If expected return increases to ${higherReturn.toFixed(1)}%, your SIP requirement decreases by ${CURRENCY_SYMBOL}${Math.round(sipSavings).toLocaleString('en-IN')}.`
+    );
   }
 
   return advice;

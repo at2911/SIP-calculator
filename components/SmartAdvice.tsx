@@ -2,25 +2,26 @@
 
 import React from 'react';
 import { generateSmartAdvice } from '@/lib/calculations';
-import { ScenarioResult } from '@/lib/types';
 import { Lightbulb, TrendingUp } from 'lucide-react';
 
 interface SmartAdviceProps {
+  futureGoalValue: number;
   monthlySIP: number;
-  scenarios: ScenarioResult[];
+  currentReturn: number;
   inflationRate: number;
   yearsToGoal: number;
 }
 
 export function SmartAdvice({
+  futureGoalValue,
   monthlySIP,
-  scenarios,
+  currentReturn,
   inflationRate,
   yearsToGoal,
 }: SmartAdviceProps) {
   const adviceList = React.useMemo(() => {
-    return generateSmartAdvice(monthlySIP, scenarios, inflationRate, yearsToGoal);
-  }, [monthlySIP, scenarios, inflationRate, yearsToGoal]);
+    return generateSmartAdvice(futureGoalValue, monthlySIP, currentReturn, inflationRate, yearsToGoal);
+  }, [futureGoalValue, monthlySIP, currentReturn, inflationRate, yearsToGoal]);
 
   return (
     <div className="rounded-lg border border-border bg-white p-6">

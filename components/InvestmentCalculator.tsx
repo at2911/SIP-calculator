@@ -141,8 +141,9 @@ export function InvestmentCalculator() {
 
       {/* Smart Advice */}
       <SmartAdvice
+        futureGoalValue={result.futureGoalValue}
         monthlySIP={result.monthlySIP}
-        scenarios={result.scenarios}
+        currentReturn={state.expectedReturn}
         inflationRate={state.inflationRate}
         yearsToGoal={state.yearsToGoal}
       />
