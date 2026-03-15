@@ -10,6 +10,9 @@ import { ResultsSummary } from './ResultsSummary';
 import { Charts } from './Charts';
 import { ScenarioComparison } from './ScenarioComparison';
 import { FinancialInsights } from './FinancialInsights';
+import { GoalAchievementStatus } from './GoalAchievementStatus';
+import { CostOfDelayCalculator } from './CostOfDelayCalculator';
+import { SmartAdvice } from './SmartAdvice';
 
 export function InvestmentCalculator() {
   const [state, setState] = useState<InvestmentState>({
@@ -94,12 +97,20 @@ export function InvestmentCalculator() {
         </div>
 
         {/* Right Column: Results Summary */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-4">
           <ResultsSummary
             futureGoalValue={result.futureGoalValue}
             monthlySIP={result.monthlySIP}
             totalInvested={result.totalInvested}
             totalReturns={result.totalReturns}
+          />
+          
+          {/* Goal Achievement Status */}
+          <GoalAchievementStatus
+            monthlySIP={result.monthlySIP}
+            futureGoalValue={result.futureGoalValue}
+            annualReturnRate={state.expectedReturn}
+            yearsToGoal={state.yearsToGoal}
           />
         </div>
       </div>
@@ -110,12 +121,30 @@ export function InvestmentCalculator() {
         futureGoalValue={result.futureGoalValue}
         totalInvested={result.totalInvested}
         totalReturns={result.totalReturns}
+        inflationRate={state.inflationRate}
+        yearsToGoal={state.yearsToGoal}
+      />
+
+      {/* Cost of Delay Calculator */}
+      <CostOfDelayCalculator
+        currentSIP={result.monthlySIP}
+        futureGoalValue={result.futureGoalValue}
+        annualReturnRate={state.expectedReturn}
+        yearsToGoal={state.yearsToGoal}
       />
 
       {/* Scenario Comparison */}
       <ScenarioComparison
         scenarios={result.scenarios}
         currentReturn={state.expectedReturn}
+      />
+
+      {/* Smart Advice */}
+      <SmartAdvice
+        monthlySIP={result.monthlySIP}
+        scenarios={result.scenarios}
+        inflationRate={state.inflationRate}
+        yearsToGoal={state.yearsToGoal}
       />
 
       {/* Financial Insights */}

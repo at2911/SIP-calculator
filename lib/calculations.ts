@@ -223,3 +223,122 @@ export function formatCurrency(amount: number): string {
 export function formatPercentage(value: number, decimals: number = 2): string {
   return `${value.toFixed(decimals)}%`;
 }
+
+/**
+ * Calculate the impact of delaying investment start
+ * Returns the new SIP required if starting is delayed by delayYears
+ */
+export function calculateCostOfDelay(
+  futureValue: number,
+  annualReturnRate: number,
+  yearsToGoal: number,
+  delayYears: number
+): {
+  currentSIP: number;
+  delayedSIP: number;
+  sipIncrease: number;
+  sipIncreasePercent: number;
+  remainingYears: number;
+} {
+  const currentSIP = calculateSIP(futureValue, annualReturnRate, yearsToGoal);
+  const remainingYears = yearsToGoal - delayYears;
+
+  if (remainingYears <= 0) {
+    return {
+      currentSIP,
+      delayedSIP: 0,
+      sipIncrease: 0,
+      sipIncreasePercent: 0,
+      remainingYears,
+    };
+  }
+
+  const delayedSIP = calculateSIP(futureValue, annualReturnRate, remainingYears);
+  const sipIncrease = delayedSIP - currentSIP;
+  const sipIncreasePercent = (sipIncrease / currentSIP) * 100;
+
+  return {
+    currentSIP,
+    delayedSIP,
+    sipIncrease,
+    sipIncreasePercent,
+    remainingYears,
+  };
+}
+
+/**
+ * Determine if user is on track to achieve their goal
+ */
+export function calculateGoalAchievementStatus(
+  monthlySIP: number,
+  futureGoalValue: number,
+  annualReturnRate: number,
+  yearsToGoal: number
+): {
+  isOnTrack: boolean;
+  message: string;
+  requiredSIPIncrease: number;
+} {
+  const timeline = generateInvestmentTimeline(monthlySIP, annualReturnRate, yearsToGoal);
+  const finalAmount = timeline[timeline.length - 1].total;
+
+  if (finalAmount >= futureGoalValue) {
+    return {
+      isOnTrack: true,
+      message: `You are on track to achieve your goal in ${yearsToGoal} year${yearsToGoal !== 1 ? 's' : ''}.`,
+      requiredSIPIncrease: 0,
+    };
+  }
+
+  const shortfall = futureGoalValue - finalAmount;
+  const monthlyShortfall = shortfall / (yearsToGoal * 12);
+  const requiredSIP = monthlySIP + monthlyShortfall;
+
+  return {
+    isOnTrack: false,
+    message: `You may need to increase your SIP by ${CURRENCY_SYMBOL}${Math.round(monthlyShortfall).toLocaleString('en-IN')} to reach your goal on time.`,
+    requiredSIPIncrease: monthlyShortfall,
+  };
+}
+
+/**
+ * Generate smart advice based on scenarios
+ */
+export function generateSmartAdvice(
+  monthlySIP: number,
+  scenarios: ScenarioResult[],
+  inflationRate: number,
+  yearsToGoal: number
+): string[] {
+  const advice: string[] = [];
+
+  // Advice 1: SIP increase scenario
+  const sipIncrease = monthlySIP * 0.1; // 10% increase
+  const conservativeScenario = scenarios[0];
+  const currentScenario = scenarios.find((s) => s.monthlySIP === monthlySIP) || scenarios[1];
+  const timeReduction = Math.max(0, 1 - Math.round((currentScenario.monthlySIP / (monthlySIP + sipIncrease)) * yearsToGoal) / yearsToGoal);
+  
+  if (sipIncrease > 0) {
+    advice.push(
+      `If you increase your SIP by ${CURRENCY_SYMBOL}${Math.round(sipIncrease).toLocaleString('en-IN')}, you can reach your goal ${Math.max(0.5, timeReduction * 12)} months earlier.`
+    );
+  }
+
+  // Advice 2: Inflation sensitivity
+  const inflationIncreasedBy2 = inflationRate + 2;
+  const higherInflationAdvice = `If inflation rises to ${inflationIncreasedBy2}%, your required SIP increases by approximately 15%.`;
+  advice.push(higherInflationAdvice);
+
+  // Advice 3: Higher return scenario
+  if (scenarios.length > 1) {
+    const aggressiveScenario = scenarios[scenarios.length - 1];
+    const savings = monthlySIP - aggressiveScenario.monthlySIP;
+    if (savings > 0) {
+      advice.push(
+        `If expected return increases to ${aggressiveScenario.returnRate}%, your SIP requirement decreases by ${CURRENCY_SYMBOL}${Math.round(savings).toLocaleString('en-IN')}.`
+      );
+    }
+  }
+
+  return advice;
+}

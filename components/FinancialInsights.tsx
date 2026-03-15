@@ -24,7 +24,7 @@ interface FinancialInsightsProps {
 
 export function FinancialInsights({ insights }: FinancialInsightsProps) {
   return (
-    <div className="rounded-lg border border-border bg-white p-6">
+    <div className="rounded-lg border border-border bg-white p-6 card-hover">
       <div className="flex items-center gap-2 mb-4">
         <Lightbulb className="h-5 w-5 text-secondary" />
         <h2 className="text-lg font-semibold text-foreground">
@@ -40,7 +40,8 @@ export function FinancialInsights({ insights }: FinancialInsightsProps) {
           return (
             <div
               key={index}
-              className="rounded-lg border border-border p-4 hover:border-primary/50 transition-colors"
+              className="rounded-lg border border-border p-4 hover:border-primary/50 hover:shadow-md transition-all animate-in fade-in"
+              style={{ animationDelay: `${index * 75}ms` }}
             >
               <div className="flex gap-3">
                 <div className="flex-shrink-0">

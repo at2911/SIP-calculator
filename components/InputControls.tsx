@@ -26,7 +26,7 @@ export function InputControls({
   onExpectedReturnChange,
 }: InputControlsProps) {
   return (
-    <div className="rounded-lg border border-border bg-white p-6 space-y-6">
+    <div className="rounded-lg border border-border bg-white p-6 space-y-6 card-hover">
       <h2 className="text-lg font-semibold text-foreground">
         Enter Your Details
       </h2>
@@ -37,7 +37,7 @@ export function InputControls({
           <label className="text-sm font-medium text-foreground">
             Current Cost of Goal
           </label>
-          <span className="text-lg font-semibold text-primary">
+          <span className="text-lg font-semibold text-primary animate-number-change">
             {CURRENCY_SYMBOL}
             {Math.round(currentCost).toLocaleString('en-IN')}
           </span>
@@ -65,7 +65,7 @@ export function InputControls({
           <label className="text-sm font-medium text-foreground">
             Years to Achieve Goal
           </label>
-          <span className="text-lg font-semibold text-primary">
+          <span className="text-lg font-semibold text-primary animate-number-change">
             {yearsToGoal} year{yearsToGoal !== 1 ? 's' : ''}
           </span>
         </div>
@@ -89,7 +89,7 @@ export function InputControls({
           <label className="text-sm font-medium text-foreground">
             Expected Inflation Rate
           </label>
-          <span className="text-lg font-semibold text-primary">
+          <span className="text-lg font-semibold text-primary animate-number-change">
             {inflationRate.toFixed(1)}%
           </span>
         </div>
@@ -113,7 +113,7 @@ export function InputControls({
           <label className="text-sm font-medium text-foreground">
             Expected Annual Return
           </label>
-          <span className="text-lg font-semibold text-primary">
+          <span className="text-lg font-semibold text-primary animate-number-change">
             {expectedReturn.toFixed(1)}%
           </span>
         </div>

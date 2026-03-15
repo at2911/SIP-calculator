@@ -24,10 +24,14 @@ interface ChartsProps {
   futureGoalValue: number;
   totalInvested: number;
   totalReturns: number;
+  inflationRate: number;
+  yearsToGoal: number;
 }
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    const hasGoalAchieved = data.goalAchieved;
     return (
       <div className="rounded-lg bg-white p-3 shadow-lg border border-border">
         <p className="text-sm font-semibold text-foreground">
@@ -38,6 +42,14 @@ const CustomTooltip = ({ active, payload, label }: any) => {
             {entry.name}: ₹{Math.round(entry.value).toLocaleString('en-IN')}
           </p>
         ))}
+        {data.goalValue && (
+          <p className="text-sm text-muted-foreground border-t border-border mt-2 pt-2">
+            Goal Value: ₹{Math.round(data.goalValue).toLocaleString('en-IN')}
+          </p>
+        )}
+        {hasGoalAchieved && (
+          <p className="text-sm font-semibold text-green-600 mt-1">✓ Goal achieved here</p>
+        )}
       </div>
     );
   }
@@ -49,12 +61,28 @@ export function Charts({
   futureGoalValue,
   totalInvested,
   totalReturns,
+  inflationRate,
+  yearsToGoal,
 }: ChartsProps) {
   // Prepare data for Investment Growth chart (sample every nth month for clarity)
   const growthChartData = useMemo(() => {
     const step = Math.max(1, Math.floor(investmentTimeline.length / 24));
-    return investmentTimeline.filter((_, i) => i % step === 0 || i === investmentTimeline.length - 1);
-  }, [investmentTimeline]);
+    const data = investmentTimeline
+      .filter((_, i) => i % step === 0 || i === investmentTimeline.length - 1)
+      .map((item) => {
+        // Calculate inflation-adjusted goal value for this month
+        const yearsElapsed = item.month / 12;
+        const inflationAdjustedGoal =
+          (futureGoalValue / Math.pow(1 + inflationRate / 100, yearsToGoal)) *
+          Math.pow(1 + inflationRate / 100, yearsElapsed);
+        return {
+          ...item,
+          goalValue: inflationAdjustedGoal,
+          goalAchieved: item.total >= inflationAdjustedGoal,
+        };
+      });
+    return data;
+  }, [investmentTimeline, futureGoalValue, inflationRate, yearsToGoal]);
 
   // Prepare data for Goal vs Invested chart
   const goalComparisonData = [
@@ -97,7 +125,7 @@ export function Charts({
   return (
     <div className="space-y-6">
       {/* Investment Growth Over Time */}
-      <div className="rounded-lg border border-border bg-white p-6">
+      <div className="rounded-lg border border-border bg-white p-6 card-hover">
         <h3 className="text-lg font-semibold text-foreground mb-4">
           Investment Growth Over Time
         </h3>
@@ -146,6 +174,31 @@ export function Charts({
               fill="url(#colorReturns)"
               name="Total Returns"
             />
+            <Area
+              type="monotone"
+              dataKey="goalValue"
+              stroke="#4CAF50"
+              fill="none"
+              strokeWidth={2}
+              strokeDasharray="5 5"
+              name="Inflation-Adjusted Goal"
+              dot={(props: any) => {
+                const { cx, cy, payload } = props;
+                if (payload.goalAchieved && cy) {
+                  return (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={5}
+                      fill="#4CAF50"
+                      stroke="white"
+                      strokeWidth={2}
+                    />
+                  );
+                }
+                return null;
+              }}
+            />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -153,7 +206,7 @@ export function Charts({
       {/* Goal Value Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Bar Chart: Invested vs Returns */}
-        <div className="rounded-lg border border-border bg-white p-6">
+        <div className="rounded-lg border border-border bg-white p-6 card-hover">
           <h3 className="text-lg font-semibold text-foreground mb-4">
             Invested vs Returns Breakdown
           </h3>
@@ -177,7 +230,7 @@ export function Charts({
         </div>
 
         {/* Pie Chart: Capital vs Returns */}
-        <div className="rounded-lg border border-border bg-white p-6">
+        <div className="rounded-lg border border-border bg-white p-6 card-hover">
           <h3 className="text-lg font-semibold text-foreground mb-4">
             Capital vs Returns Split
           </h3>
