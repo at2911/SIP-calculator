@@ -125,14 +125,9 @@
 }
 
 @layer components {
-  /* Smooth transition utilities */
-  .transition-smooth {
-    @apply transition-all duration-300 ease-in-out;
-  }
-
   /* Card hover animations */
   .card-hover {
-    @apply transition-smooth hover:shadow-lg hover:border-primary/30;
+    @apply transition-all duration-300 ease-in-out hover:shadow-lg hover:border-primary/30;
   }
 
   /* Number animation on change */
@@ -144,60 +139,45 @@
   .animate-pulse-glow {
     animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
+}
 
-  @keyframes pulse-glow {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.8;
-    }
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 1;
   }
-
-  /* Fade in animation */
-  .animate-fade-in {
-    animation: fade-in 0.5s ease-in;
+  50% {
+    opacity: 0.8;
   }
+}
 
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
-
-  /* Scale in animation */
-  .animate-scale-in {
-    animation: scale-in 0.3s ease-in;
+  to {
+    opacity: 1;
   }
+}
 
-  @keyframes scale-in {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
   }
-
-  /* Slide up animation */
-  .animate-slide-up {
-    animation: slide-up 0.4s ease-out;
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
+}
 
-  @keyframes slide-up {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
