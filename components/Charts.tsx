@@ -56,6 +56,23 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
+const GoalAchievementDot = (props: any) => {
+  const { cx, cy, payload } = props;
+  if (payload.goalAchieved && cy) {
+    return (
+      <circle
+        cx={cx}
+        cy={cy}
+        r={5}
+        fill="#4CAF50"
+        stroke="white"
+        strokeWidth={2}
+      />
+    );
+  }
+  return null;
+};
+
 export function Charts({
   investmentTimeline,
   futureGoalValue,
@@ -182,22 +199,7 @@ export function Charts({
               strokeWidth={2}
               strokeDasharray="5 5"
               name="Inflation-Adjusted Goal"
-              dot={(props: any) => {
-                const { cx, cy, payload } = props;
-                if (payload.goalAchieved && cy) {
-                  return (
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={5}
-                      fill="#4CAF50"
-                      stroke="white"
-                      strokeWidth={2}
-                    />
-                  );
-                }
-                return null;
-              }}
+              dot={<GoalAchievementDot />}
             />
           </AreaChart>
         </ResponsiveContainer>
